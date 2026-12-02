@@ -177,6 +177,7 @@ button {
   padding: 0 var(--space-8) var(--space-4);
 }
 
+.app-list,
 .app-changes-list {
   position: relative;
   flex: 1;

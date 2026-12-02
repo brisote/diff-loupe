@@ -2,6 +2,22 @@
 
 Each release lists what changed for the person who uses Diffloupe, and every change to stored data with its migration.
 
+## 0.7.1
+
+Fixes scrolling in the Project sidebar and switching to branches checked out in another git worktree.
+
+### Project
+
+- Enable vertical scrolling in the Project sidebar so long expanded file trees can be navigated.
+
+### Branches
+
+- Choosing a branch that is already checked out in another git worktree switches to that worktree instead of failing checkout.
+
+### Install
+
+- Nothing in your stored data changes.
+
 ## 0.7.0
 
 A Project file browser in the sidebar with read-only file viewing, rendered Markdown, JSON and YAML formatting, and symbol navigation.

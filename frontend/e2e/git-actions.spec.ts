@@ -88,6 +88,30 @@ test("a refused checkout shows git's message", async ({ page, workspace, startAp
   await expect(page.getByRole("button", { name: "Current branch" })).toHaveText("main");
 });
 
+test("choosing a branch checked out in another worktree opens that worktree", async ({
+  page,
+  workspace,
+  startApp,
+}) => {
+  const repo = workspace.repo("acme-billing");
+  const wt = join(workspace.dir, "acme-billing-wt");
+  git(repo, "worktree", "add", "-q", "-b", "gs/wt-branch", wt);
+  workspace.write(wt, "worktree-only.txt", "hello from worktree\n");
+
+  await startApp({ open: [repo] });
+  await expect(page.getByRole("button", { name: "Current branch" })).toHaveText("main");
+
+  await (await openBranches(page)).getByRole("option", { name: "gs/wt-branch" }).click();
+  await expect(page.getByRole("button", { name: "Current branch" })).toHaveText("gs/wt-branch");
+  await expect(
+    changesTree(page).getByRole("treeitem", { name: "worktree-only.txt" }),
+  ).toBeVisible();
+
+  await (await openBranches(page)).getByRole("option", { name: "main", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Current branch" })).toHaveText("main");
+  await expect(page.getByText("No changes", { exact: true }).first()).toBeVisible();
+});
+
 test("the Target picker leaves the Branch log and the files alone", async ({
   page,
   workspace,

@@ -6,7 +6,7 @@ use gix::bstr::ByteSlice;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -231,7 +231,63 @@ fn visited(repo: &gix::Repository) -> Vec<String> {
     names
 }
 
-pub fn switch(env: &ShellEnv, root: &Path, repo: &gix::Repository, name: &str) -> Result<()> {
+fn parse_worktree_for_branch(porcelain: &str, branch: &str) -> Option<PathBuf> {
+    let target = format!("refs/heads/{branch}");
+    let mut path: Option<&str> = None;
+    let mut head_branch: Option<&str> = None;
+    let mut prunable = false;
+    let finish = |path: Option<&str>, head_branch: Option<&str>, prunable: bool| {
+        if !prunable
+            && head_branch == Some(target.as_str())
+            && let Some(p) = path
+        {
+            Some(PathBuf::from(p))
+        } else {
+            None
+        }
+    };
+    for raw in porcelain.lines() {
+        let line = raw.trim_end_matches('\r');
+        if line.is_empty() {
+            if let Some(found) = finish(path, head_branch, prunable) {
+                return Some(found);
+            }
+            path = None;
+            head_branch = None;
+            prunable = false;
+            continue;
+        }
+        if let Some(p) = line.strip_prefix("worktree ") {
+            path = Some(p);
+        } else if let Some(b) = line.strip_prefix("branch ") {
+            head_branch = Some(b);
+        } else if line == "prunable" || line.starts_with("prunable ") {
+            prunable = true;
+        }
+    }
+    finish(path, head_branch, prunable)
+}
+
+fn other_worktree_for_branch(env: &ShellEnv, root: &Path, branch: &str) -> Option<PathBuf> {
+    let output = git(env, root, &["worktree", "list", "--porcelain"]).ok()?;
+    let path = parse_worktree_for_branch(&output, branch)?;
+    if !path.is_dir() {
+        return None;
+    }
+    let resolved = dunce::canonicalize(&path).unwrap_or(path);
+    let current = dunce::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    if crate::platform::same_path(&resolved, &current) {
+        return None;
+    }
+    Some(resolved)
+}
+
+pub fn switch(
+    env: &ShellEnv,
+    root: &Path,
+    repo: &gix::Repository,
+    name: &str,
+) -> Result<Option<PathBuf>> {
     let local = |branch: &str| {
         repo.try_find_reference(format!("refs/heads/{branch}").as_str())
             .ok()
@@ -239,7 +295,11 @@ pub fn switch(env: &ShellEnv, root: &Path, repo: &gix::Repository, name: &str) -
             .is_some()
     };
     if local(name) {
-        return git(env, root, &["switch", "--no-guess", name]).map(|_| ());
+        if let Some(worktree) = other_worktree_for_branch(env, root, name) {
+            return Ok(Some(worktree));
+        }
+        git(env, root, &["switch", "--no-guess", name])?;
+        return Ok(None);
     }
     let is_remote = repo
         .try_find_reference(format!("refs/remotes/{name}").as_str())
@@ -253,9 +313,14 @@ pub fn switch(env: &ShellEnv, root: &Path, repo: &gix::Repository, name: &str) -
     }
     let short = name.split_once('/').map(|(_, rest)| rest).unwrap_or(name);
     if local(short) {
-        return git(env, root, &["switch", "--no-guess", short]).map(|_| ());
+        if let Some(worktree) = other_worktree_for_branch(env, root, short) {
+            return Ok(Some(worktree));
+        }
+        git(env, root, &["switch", "--no-guess", short])?;
+        return Ok(None);
     }
-    git(env, root, &["switch", "--track", name]).map(|_| ())
+    git(env, root, &["switch", "--track", name])?;
+    Ok(None)
 }
 
 pub fn commit(env: &ShellEnv, root: &Path, args: &CommitArgs) -> Result<CommitResult> {
@@ -661,4 +726,50 @@ pub fn fetch(env: &ShellEnv, root: &Path, watch: &Watch<'_>) -> Result<()> {
 
 fn git_error(error: impl std::fmt::Display) -> Error {
     Error::Git(error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_worktree_path_for_branch_and_skips_prunable_and_detached() {
+        let porcelain = "\
+worktree /repos/acme
+HEAD 1111111111111111111111111111111111111111
+branch refs/heads/main
+
+worktree /repos/acme feature
+HEAD 2222222222222222222222222222222222222222
+branch refs/heads/gs/feature
+
+worktree /repos/acme-detached
+HEAD 3333333333333333333333333333333333333333
+detached
+
+worktree /repos/acme-gone
+HEAD 4444444444444444444444444444444444444444
+branch refs/heads/gs/gone
+prunable gitdir file points to non-existent location
+";
+        assert_eq!(
+            parse_worktree_for_branch(porcelain, "gs/feature"),
+            Some(PathBuf::from("/repos/acme feature"))
+        );
+        assert_eq!(
+            parse_worktree_for_branch(porcelain, "main"),
+            Some(PathBuf::from("/repos/acme"))
+        );
+        assert_eq!(parse_worktree_for_branch(porcelain, "gs/gone"), None);
+        assert_eq!(parse_worktree_for_branch(porcelain, "other"), None);
+    }
+
+    #[test]
+    fn parses_crlf_worktree_porcelain() {
+        let porcelain = "worktree C:\\repos\\wt\r\nHEAD 1111\r\nbranch refs/heads/feat\r\n\r\n";
+        assert_eq!(
+            parse_worktree_for_branch(porcelain, "feat"),
+            Some(PathBuf::from("C:\\repos\\wt"))
+        );
+    }
 }
