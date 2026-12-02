@@ -851,7 +851,11 @@ impl Core {
             &id,
             format!("Switching {name} to {}", args.name),
         );
-        gitops::switch(&self.env, &root, &repo.to_thread_local(), &args.name)?;
+        if let Some(worktree) =
+            gitops::switch(&self.env, &root, &repo.to_thread_local(), &args.name)?
+        {
+            return self.open_repo(&worktree);
+        }
         let slot = self.repo_slot()?;
         let open = slot.as_ref().ok_or(Error::NoRepository)?;
         let info = self.info(open)?;

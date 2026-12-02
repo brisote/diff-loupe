@@ -195,3 +195,54 @@ test("Ctrl+Click on Windows opens symbol usages popup", async ({ page, workspace
 
   await expect(page.getByRole("dialog", { name: "Usages of getLatestObservation" })).toBeVisible();
 });
+
+test("project sidebar scrolls through long file trees and recovers after empty filter", async ({
+  page,
+  workspace,
+  startApp,
+}) => {
+  const repo = workspace.repo("project-scroll");
+  for (let i = 0; i < 80; i += 1) {
+    const name = `file-${String(i).padStart(3, "0")}.ts`;
+    workspace.write(repo, `many/${name}`, `export const index = ${i};\n`);
+  }
+  git(repo, "add", "-A");
+  git(repo, "commit", "-q", "-m", "Add many files");
+
+  await startApp({ open: [repo] });
+
+  await page.getByRole("button", { name: "Project", exact: true }).click();
+  const tree = page.getByRole("tree", { name: "Project files" });
+  await expect(tree).toBeVisible();
+  await tree.getByRole("treeitem", { name: "many" }).click();
+  await expect(tree.getByRole("treeitem", { name: "file-000.ts" })).toBeVisible();
+
+  const metrics = await tree.evaluate((el) => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+    overflowY: getComputedStyle(el).overflowY,
+  }));
+  expect(metrics.overflowY).toBe("auto");
+  expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+
+  await tree.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const lastFile = tree.getByRole("treeitem", { name: "file-079.ts" });
+  await expect(lastFile).toBeVisible();
+  await lastFile.click();
+
+  const viewer = page.getByRole("region", { name: "File viewer" });
+  await expect(viewer.locator(".cm-content")).toContainText("export const index = 79;");
+
+  const filter = page.getByRole("textbox", { name: "Filter files" });
+  await filter.fill("does-not-exist");
+  await expect(page.getByText("No matching files")).toBeVisible();
+  await filter.fill("");
+
+  await expect(tree).toBeVisible();
+  await tree.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect(tree.getByRole("treeitem", { name: "file-079.ts" })).toBeVisible();
+});

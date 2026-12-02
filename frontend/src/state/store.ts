@@ -1372,7 +1372,38 @@ export function createAppStore(backend: Backend) {
         try {
           const info = await backend.call("switch_branch", { path: repo.path, name });
           if (get().repo?.path !== repo.path) return;
-          set({ repo: { ...info, lastTab: repo.lastTab }, notice: null, ...emptyLog });
+          if (info.path !== repo.path) {
+            const initialTabs = info.lastSelection ? [info.lastSelection] : [];
+            set({
+              repo: { ...info, lastTab: repo.lastTab },
+              projectDirs: {},
+              projectExpanded: {},
+              projectSelectedFile: null,
+              projectTreeError: null,
+              projectFile: null,
+              projectFileError: null,
+              projectTargetLine: null,
+              openTabs: initialTabs,
+              activeTab: info.lastSelection,
+              branches: null,
+              changes: null,
+              uncommitted: null,
+              merge: null,
+              statusError: null,
+              selectedStaged: false,
+              diff: null,
+              diffError: null,
+              notice: null,
+              searchOpen: false,
+              searchQuery: "",
+              searchMatch: { current: 0, total: 0 },
+              activeRun: null,
+              inlineError: null,
+              ...emptyLog,
+            });
+          } else {
+            set({ repo: { ...info, lastTab: repo.lastTab }, notice: null, ...emptyLog });
+          }
           commitRequest += 1;
           commitDiffRequest += 1;
           recentRequest += 1;

@@ -51,6 +51,7 @@ export function ProjectTree({ width }: { width: number }) {
     getScrollElement: () => parent.current,
     estimateSize: () => rowHeight,
     overscan: 12,
+    initialRect: { width: 400, height: 600 },
   });
 
   const activePath = focused ?? selected;

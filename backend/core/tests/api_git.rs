@@ -245,6 +245,47 @@ fn a_switch_that_would_lose_changes_shows_gits_message() {
 }
 
 #[test]
+fn switching_to_a_branch_in_another_worktree_opens_that_worktree_and_switches_back() {
+    let repo = TempRepo::with_commit();
+    let wt_dir = tempfile::TempDir::new().unwrap();
+    let wt_path = wt_dir.path().join("feature-wt");
+    let wt_arg = wt_path.display().to_string();
+    repo.git(&["worktree", "add", "-q", "-b", "gs/wt-feature", &wt_arg]);
+    fs::write(wt_path.join("wt.txt"), "from worktree\n").unwrap();
+
+    let (_data, core, _events, main_path) = open(&repo);
+    let switched = call(
+        &core,
+        "switch_branch",
+        json!({ "path": main_path, "name": "gs/wt-feature" }),
+    );
+    let expected_wt = dunce::canonicalize(&wt_path).unwrap().display().to_string();
+    assert_eq!(switched["branch"], "gs/wt-feature");
+    assert_eq!(switched["path"], expected_wt);
+
+    let wt_changes = call(
+        &core,
+        "status",
+        json!({ "path": expected_wt, "untracked": "all" }),
+    );
+    assert!(
+        wt_changes
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|change| change["path"] == "wt.txt")
+    );
+
+    let back = call(
+        &core,
+        "switch_branch",
+        json!({ "path": expected_wt, "name": "main" }),
+    );
+    assert_eq!(back["branch"], "main");
+    assert_eq!(back["path"], main_path);
+}
+
+#[test]
 fn push_sets_an_upstream_then_pushes_and_reports_a_rejection() {
     let repo = TempRepo::with_commit();
     let remote = repo.bare_remote();
