@@ -6,6 +6,7 @@ type SplitterProps = {
   max: number;
   vertical?: boolean;
   label?: string;
+  className?: string;
   onResize: (width: number) => void;
   onResizeEnd: (width: number) => void;
 };
@@ -20,6 +21,7 @@ export function Splitter({
   max,
   vertical,
   label = "Resize the tool window",
+  className,
   onResize,
   onResizeEnd,
 }: SplitterProps) {
@@ -55,7 +57,7 @@ export function Splitter({
 
   return (
     <hr
-      className={vertical ? "dl-splitter app-hsplit" : "app-vsplit"}
+      className={className ?? (vertical ? "dl-splitter app-hsplit" : "app-vsplit")}
       aria-orientation={vertical ? "horizontal" : "vertical"}
       aria-label={label}
       aria-valuemin={min}

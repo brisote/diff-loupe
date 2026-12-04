@@ -3,6 +3,7 @@ import { isApiError } from "./api";
 import { AboutDialog } from "./dialogs/AboutDialog";
 import { CommitDialog } from "./dialogs/CommitDialog";
 import { ErrorReportDialog } from "./dialogs/ErrorReportDialog";
+import { FindInFilesDialog } from "./dialogs/FindInFilesDialog";
 import { RollbackDialog } from "./dialogs/RollbackDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 import { UninstallDialog } from "./dialogs/UninstallDialog";
@@ -187,6 +188,7 @@ export function App() {
         {dialog === "conflicts" && hasRepo && <ConflictsDialog />}
         {dialog === "abortMerge" && hasRepo && <AbortMergeDialog />}
         {dialog === "merge" && hasRepo && <MergeDialog />}
+        {dialog === "findInFiles" && hasRepo && <FindInFilesDialog />}
       </Boundary>
       <ErrorReportDialog />
     </>

@@ -74,7 +74,8 @@ export type Dialog =
   | "rollback"
   | "conflicts"
   | "abortMerge"
-  | "merge";
+  | "merge"
+  | "findInFiles";
 
 export type SettingsPage = "diff" | "updates" | "ai";
 
@@ -255,6 +256,7 @@ export type AppState = {
   openError: OpenError | null;
   tasks: TaskState[];
   dialog: Dialog | null;
+  findInFilesDir: string | null;
   changes: FileChange[] | null;
   uncommitted: FileChange[] | null;
   merge: MergeState | null;
@@ -292,6 +294,7 @@ export type AppState = {
   saveSettings: (settings: Settings) => Promise<void>;
   setDiffSettings: (change: Partial<DiffSettings>) => Promise<void>;
   showDialog: (dialog: Dialog | null) => void;
+  openFindInFiles: (directory?: string | null) => void;
   notice: Notice | null;
   branches: Branches | null;
   loadBranches: () => Promise<void>;
@@ -627,6 +630,7 @@ export function createAppStore(backend: Backend) {
       openError: null,
       tasks: [],
       dialog: null,
+      findInFilesDir: null,
       changes: null,
       uncommitted: null,
       merge: null,
@@ -954,6 +958,8 @@ export function createAppStore(backend: Backend) {
               projectFile: null,
               projectFileError: null,
               projectTargetLine: null,
+              findInFilesDir: null,
+              ...(get().dialog === "findInFiles" ? { dialog: null } : {}),
               openTabs: initialTabs,
               activeTab: repo.lastSelection,
               openError: null,
@@ -1344,12 +1350,19 @@ export function createAppStore(backend: Backend) {
       showDialog: (dialog) =>
         set({
           ...(dialog === "settings" ? { settingsPage: "diff" as const } : {}),
+          ...(dialog !== "findInFiles" ? { findInFilesDir: null } : {}),
           dialog:
             dialog === "commit" &&
             get().merge?.operation === "merge" &&
             (get().merge?.conflicts.length ?? 0) > 0
               ? "conflicts"
               : dialog,
+        }),
+
+      openFindInFiles: (directory) =>
+        set({
+          dialog: "findInFiles",
+          findInFilesDir: directory ?? null,
         }),
 
       notice: null,
@@ -1383,6 +1396,8 @@ export function createAppStore(backend: Backend) {
               projectFile: null,
               projectFileError: null,
               projectTargetLine: null,
+              findInFilesDir: null,
+              ...(get().dialog === "findInFiles" ? { dialog: null } : {}),
               openTabs: initialTabs,
               activeTab: info.lastSelection,
               branches: null,

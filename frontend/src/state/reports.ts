@@ -21,6 +21,7 @@ const handled = new Set([
   "authRequired",
   "insufficientBalance",
   "aiService",
+  "invalidRegex",
 ]);
 
 const quiet = new Set(["terminal_write", "terminal_ack", "terminal_resize", "report_env"]);
