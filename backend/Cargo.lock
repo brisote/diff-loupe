@@ -1015,6 +1015,7 @@ dependencies = [
  "imara-diff",
  "notify",
  "portable-pty",
+ "regex",
  "rusqlite",
  "rustix",
  "serde",

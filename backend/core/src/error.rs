@@ -9,6 +9,7 @@ pub enum ErrorCode {
     BareRepository,
     NotFound,
     InvalidArgs,
+    InvalidRegex,
     UnknownCommand,
     NoRepository,
     NotOpen,
@@ -36,6 +37,8 @@ pub enum Error {
     NotFound(String),
     #[error("invalid arguments: {0}")]
     InvalidArgs(String),
+    #[error("invalid regular expression: {0}")]
+    InvalidRegex(String),
     #[error("unknown command: {0}")]
     UnknownCommand(String),
     #[error("no repository is open")]
@@ -77,6 +80,7 @@ impl Error {
             Error::BareRepository { .. } => ErrorCode::BareRepository,
             Error::NotFound(_) => ErrorCode::NotFound,
             Error::InvalidArgs(_) => ErrorCode::InvalidArgs,
+            Error::InvalidRegex(_) => ErrorCode::InvalidRegex,
             Error::UnknownCommand(_) => ErrorCode::UnknownCommand,
             Error::NoRepository => ErrorCode::NoRepository,
             Error::NotOpen(_) => ErrorCode::NotOpen,

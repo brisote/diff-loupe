@@ -36,6 +36,8 @@ import type { ProjectDirArgs } from "./generated/ProjectDirArgs";
 import type { ProjectEntry } from "./generated/ProjectEntry";
 import type { ProjectFile } from "./generated/ProjectFile";
 import type { ProjectFileArgs } from "./generated/ProjectFileArgs";
+import type { ProjectSearchArgs } from "./generated/ProjectSearchArgs";
+import type { ProjectSearchResult } from "./generated/ProjectSearchResult";
 import type { PushResult } from "./generated/PushResult";
 import type { RecentRepo } from "./generated/RecentRepo";
 import type { RepoInfo } from "./generated/RepoInfo";
@@ -97,6 +99,7 @@ export type Commands = {
   list_project_dir: [ProjectDirArgs, ProjectEntry[]];
   read_project_file: [ProjectFileArgs, ProjectFile];
   search_symbol: [SymbolSearchArgs, SymbolSearchResult];
+  search_project_files: [ProjectSearchArgs, ProjectSearchResult];
   cancel: [TaskArgs, boolean];
   read_image: [ImageArgs, string | null];
   terminal_open: [TerminalOpenArgs, TerminalSession];
