@@ -223,6 +223,10 @@ button {
   flex: 1;
 }
 
+.app-editor:focus {
+  outline: none;
+}
+
 .app-task .dl-progress.is-indeterminate > i {
   width: 30%;
   animation: app-progress 1.2s ease-in-out infinite;

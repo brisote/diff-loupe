@@ -83,6 +83,15 @@ export function FileViewer({ extraExtensions }: { extraExtensions?: Extension[] 
     }
   }, [targetLine, selected, markdown, formattable]);
 
+  const prevSearchOpen = useRef(searchOpen);
+  useEffect(() => {
+    const opened = searchOpen && !prevSearchOpen.current;
+    prevSearchOpen.current = searchOpen;
+    if (opened && selected && markdown && mode === "rendered") {
+      setModes((all) => (all[selected] === "raw" ? all : { ...all, [selected]: "raw" }));
+    }
+  }, [searchOpen, selected, markdown, mode]);
+
   const formatted = useMemo(() => {
     if (loaded?.content !== "text" || !formattable || mode !== "pretty") return null;
     return formatStructuredFile(loaded.path, loaded.text);
@@ -263,13 +272,17 @@ export function FileViewer({ extraExtensions }: { extraExtensions?: Extension[] 
   );
 
   const paneExtensions = useMemo<Extension[]>(
-    () => [symbolNavigationExtension(platform, handleSymbolNavigate), ...(extraExtensions ?? [])],
+    () => [
+      EditorView.contentAttributes.of({ tabindex: "-1" }),
+      symbolNavigationExtension(platform, handleSymbolNavigate),
+      ...(extraExtensions ?? []),
+    ],
     [platform, handleSymbolNavigate, extraExtensions],
   );
 
   if (!selected) {
     return (
-      <section className="dl-island app-editor" aria-label="File viewer">
+      <section className="dl-island app-editor" aria-label="File viewer" tabIndex={-1}>
         <div className="dl-empty app-fill">
           <span className="dl-empty-title">Select a file to view</span>
           <span>Pick a file in the project tree on the left.</span>
@@ -281,7 +294,7 @@ export function FileViewer({ extraExtensions }: { extraExtensions?: Extension[] 
   const { name, folder } = splitPath(selected);
 
   return (
-    <section className="dl-island app-editor" aria-label="File viewer">
+    <section className="dl-island app-editor" aria-label="File viewer" tabIndex={-1}>
       <header className="dl-file-head">
         <span className={`dl-i ${fileIcon(selected)}`} aria-hidden="true" />
         <span className="dl-file-name">{name}</span>

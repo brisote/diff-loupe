@@ -21,6 +21,21 @@ function inTerminal(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(".app-terminal") !== null;
 }
 
+function inFileViewer(target: EventTarget | null): boolean {
+  if (target instanceof Element && target.closest(".app-editor") !== null) return true;
+  if (
+    target === document.body ||
+    target === document.documentElement ||
+    !(target instanceof Element)
+  ) {
+    return (
+      document.activeElement instanceof Element &&
+      document.activeElement.closest(".app-editor") !== null
+    );
+  }
+  return false;
+}
+
 export function App() {
   const platform = usePlatform();
   const started = useApp((state) => state.started);
@@ -58,6 +73,8 @@ export function App() {
   const searchOpen = useApp((state) => state.searchOpen);
   const toggleSearch = useApp((state) => state.toggleSearch);
   const closeSearch = useApp((state) => state.closeSearch);
+  const workspaceMode = useApp((state) => state.workspaceMode);
+  const openFindInFiles = useApp((state) => state.openFindInFiles);
   const hasDiff = useApp(
     (state) =>
       state.repo !== null &&
@@ -118,14 +135,33 @@ export function App() {
         closeSearch();
       } else if (
         mod &&
+        event.shiftKey &&
         event.key.toLowerCase() === "f" &&
-        hasDiff &&
+        hasRepo &&
+        workspaceMode === "files" &&
         !dialog &&
         !inTerminal(event.target)
       ) {
         event.preventDefault();
         event.stopPropagation();
-        toggleSearch();
+        openFindInFiles(null);
+      } else if (
+        mod &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "f" &&
+        !dialog &&
+        !inTerminal(event.target)
+      ) {
+        if (workspaceMode === "files" && hasRepo) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (hasDiff && inFileViewer(event.target)) toggleSearch();
+          else openFindInFiles(null);
+        } else if (hasDiff) {
+          event.preventDefault();
+          event.stopPropagation();
+          toggleSearch();
+        }
       } else if (mod && event.key.toLowerCase() === "k" && hasRepo && !dialog) {
         event.preventDefault();
         if (event.shiftKey) void push();
@@ -149,6 +185,8 @@ export function App() {
     searchOpen,
     toggleSearch,
     closeSearch,
+    workspaceMode,
+    openFindInFiles,
   ]);
 
   if (startError) {
