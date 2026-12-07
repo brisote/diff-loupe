@@ -4,10 +4,10 @@ use crate::api::{
     AiGetStateArgs, AiRevertVersionArgs, AiSendFollowupArgs, AiSetConsentArgs, AiSignInArgs,
     AiSignInResult, AiStartReviewArgs, AiState, AppInfo, ApplyMergeArgs, BranchArgs, CloudAccount,
     CommitArgs, CommitIdArgs, DiffArgs, ImageArgs, ModelsCatalog, PathArgs, PrepareArgs,
-    ProjectDirArgs, ProjectFileArgs, RecentRepo, RepoInfo, RepoViewArgs, ReportEnv, RollbackArgs,
-    SaveFileArgs, SettingsArgs, StatusArgs, SymbolSearchArgs, TargetArgs, TaskArgs,
-    TerminalAckArgs, TerminalOpenArgs, TerminalResizeArgs, TerminalWriteArgs, ToolTab, UiKeyArgs,
-    UiValueArgs, VersionArgs,
+    ProjectDirArgs, ProjectFileArgs, ProjectSearchArgs, RecentRepo, RepoInfo, RepoViewArgs,
+    ReportEnv, RollbackArgs, SaveFileArgs, SettingsArgs, StatusArgs, SymbolSearchArgs, TargetArgs,
+    TaskArgs, TerminalAckArgs, TerminalOpenArgs, TerminalResizeArgs, TerminalWriteArgs, ToolTab,
+    UiKeyArgs, UiValueArgs, VersionArgs,
 };
 use crate::diffcache::{DiffCache, Prepare};
 use crate::error::{ApiError, Error, Result};
@@ -429,6 +429,11 @@ impl Core {
                     a.current_file.as_deref(),
                     a.current_line,
                 )?)
+            }
+            "search_project_files" => {
+                let a: ProjectSearchArgs = parse(args)?;
+                let (_, root, _) = self.open_root(&a.path)?;
+                reply(crate::project::search_files(&self.env, &root, &a)?)
             }
             "read_image" => {
                 let a: ImageArgs = parse(args)?;

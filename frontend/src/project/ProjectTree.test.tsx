@@ -70,4 +70,122 @@ describe("ProjectTree", () => {
       });
     }
   });
+
+  it("opens context menu on folder right-click and scopes Find in Files to that folder", async () => {
+    const core = fakeCore({
+      current_repo: () => repoInfo("acme-billing", "gs/invoice-export"),
+      list_project_dir: (args) => {
+        const { dir } = args as { dir: string };
+        if (dir === "") {
+          return [
+            { name: "src", path: "src", isDir: true, ignored: false },
+            { name: "README.md", path: "README.md", isDir: false, ignored: false },
+          ];
+        }
+        return [];
+      },
+    });
+
+    const { store } = await renderWithStore(<ProjectTree width={360} />, core);
+    const srcText = await screen.findByText("src");
+    const srcRow = srcText.closest(".dl-row");
+    expect(srcRow).not.toBeNull();
+    if (!srcRow) return;
+
+    fireEvent.contextMenu(srcRow, { clientX: 80, clientY: 120 });
+
+    const menu = await screen.findByRole("menu");
+    expect(menu).toBeInTheDocument();
+    const item = screen.getByRole("menuitem", { name: /Find in Files…/ });
+    expect(item).toHaveTextContent("⇧⌘F");
+
+    fireEvent.click(item);
+    expect(store.getState().dialog).toBe("findInFiles");
+    expect(store.getState().findInFilesDir).toBe("src");
+  });
+
+  it("opens context menu on file right-click and empty tree area with project scope", async () => {
+    const core = fakeCore(
+      {
+        current_repo: () => repoInfo("acme-billing", "gs/invoice-export"),
+        list_project_dir: (args) => {
+          const { dir } = args as { dir: string };
+          if (dir === "") {
+            return [
+              { name: "src", path: "src", isDir: true, ignored: false },
+              { name: "README.md", path: "README.md", isDir: false, ignored: false },
+            ];
+          }
+          return [];
+        },
+      },
+      "windows",
+    );
+
+    const { store } = await renderWithStore(<ProjectTree width={360} />, core);
+    const readmeText = await screen.findByText("README.md");
+    const readmeRow = readmeText.closest(".dl-row");
+    expect(readmeRow).not.toBeNull();
+    if (!readmeRow) return;
+
+    fireEvent.contextMenu(readmeRow, { clientX: 80, clientY: 140 });
+    const fileItem = await screen.findByRole("menuitem", { name: /Find in Files…/ });
+    expect(fileItem).toHaveTextContent("Ctrl+Shift+F");
+
+    fireEvent.click(fileItem);
+    expect(store.getState().dialog).toBe("findInFiles");
+    expect(store.getState().findInFilesDir).toBeNull();
+
+    store.getState().showDialog(null);
+
+    const tree = screen.getByRole("tree", { name: "Project files" });
+    fireEvent.contextMenu(tree, { clientX: 120, clientY: 320 });
+    const emptyItem = await screen.findByRole("menuitem", { name: /Find in Files…/ });
+
+    fireEvent.click(emptyItem);
+    expect(store.getState().dialog).toBe("findInFiles");
+    expect(store.getState().findInFilesDir).toBeNull();
+  });
+
+  it("opens context menu on ContextMenu key and Shift+F10 for the focused folder row", async () => {
+    const core = fakeCore({
+      current_repo: () => repoInfo("acme-billing", "gs/invoice-export"),
+      list_project_dir: (args) => {
+        const { dir } = args as { dir: string };
+        if (dir === "") {
+          return [
+            { name: "src", path: "src", isDir: true, ignored: false },
+            { name: "README.md", path: "README.md", isDir: false, ignored: false },
+          ];
+        }
+        return [];
+      },
+    });
+
+    const { store } = await renderWithStore(<ProjectTree width={360} />, core);
+    const srcText = await screen.findByText("src");
+    const srcRow = srcText.closest(".dl-row") as HTMLElement | null;
+    expect(srcRow).not.toBeNull();
+    if (!srcRow) return;
+
+    const tree = screen.getByRole("tree", { name: "Project files" });
+    tree.focus();
+    fireEvent.keyDown(tree, { key: "ArrowDown" });
+    fireEvent.keyDown(srcRow, { key: "ContextMenu" });
+
+    const menuItem = await screen.findByRole("menuitem", { name: /Find in Files…/ });
+    fireEvent.click(menuItem);
+    expect(store.getState().dialog).toBe("findInFiles");
+    expect(store.getState().findInFilesDir).toBe("src");
+
+    store.getState().showDialog(null);
+
+    tree.focus();
+    fireEvent.keyDown(srcRow, { key: "F10", shiftKey: true });
+
+    const shiftMenuItem = await screen.findByRole("menuitem", { name: /Find in Files…/ });
+    fireEvent.click(shiftMenuItem);
+    expect(store.getState().dialog).toBe("findInFiles");
+    expect(store.getState().findInFilesDir).toBe("src");
+  });
 });

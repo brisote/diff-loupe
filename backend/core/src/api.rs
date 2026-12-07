@@ -527,3 +527,54 @@ pub struct SymbolSearchResult {
     pub matches: Vec<SymbolMatch>,
     pub truncated: bool,
 }
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ProjectSearchArgs {
+    pub path: String,
+    pub query: String,
+    #[serde(default)]
+    pub match_case: bool,
+    #[serde(default)]
+    pub whole_word: bool,
+    #[serde(default)]
+    pub regex: bool,
+    #[serde(default)]
+    #[ts(optional)]
+    pub directory: Option<String>,
+    #[serde(default = "default_true")]
+    pub recursive: bool,
+    #[serde(default)]
+    #[ts(optional)]
+    pub file_mask: Option<String>,
+    #[serde(default)]
+    pub include_ignored: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ProjectSearchMatch {
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    pub length: u32,
+    pub line_text: String,
+    pub match_start: u32,
+    pub match_end: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ProjectSearchResult {
+    pub matches: Vec<ProjectSearchMatch>,
+    pub match_count: u32,
+    pub file_count: u32,
+    pub truncated: bool,
+}

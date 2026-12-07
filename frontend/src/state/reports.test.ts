@@ -46,8 +46,10 @@ describe("error reports", () => {
       "authRequired",
       "insufficientBalance",
       "aiService",
+      "invalidRegex",
     ])
       expect(unhandled({ code, message: "", path: null } as never), code).toBe(false);
+    expect(unhandled({ code: "invalidRegex", message: "bad regex", path: null })).toBe(false);
     for (const code of ["store", "io", "invalidArgs", "unknownCommand", "git", "ui"])
       expect(unhandled({ code, message: "", path: null } as never), code).toBe(true);
   });

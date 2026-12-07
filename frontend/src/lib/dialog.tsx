@@ -4,10 +4,12 @@ type DialogProps = {
   label: string;
   className?: string;
   onClose: () => void;
+  onBackdropClick?: () => void;
   children: ReactNode;
 };
 
-export function Dialog({ label, className, onClose, children }: DialogProps) {
+export function Dialog({ label, className, onClose, onBackdropClick, children }: DialogProps) {
+  const backdrop = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -22,11 +24,21 @@ export function Dialog({ label, className, onClose, children }: DialogProps) {
     return () => document.removeEventListener("keydown", onKey, true);
   }, [onClose]);
   useEffect(() => {
+    const element = backdrop.current;
+    if (!element || !onBackdropClick) return;
+    const onDown = (event: PointerEvent) => {
+      if (box.current?.querySelector(".dl-popup")) return;
+      if (event.target === element) onBackdropClick();
+    };
+    element.addEventListener("pointerdown", onDown);
+    return () => element.removeEventListener("pointerdown", onDown);
+  }, [onBackdropClick]);
+  useEffect(() => {
     const element = box.current;
     if (element && !element.contains(document.activeElement)) element.focus();
   }, []);
   return (
-    <div className="app-modal">
+    <div ref={backdrop} className="app-modal">
       <div
         ref={box}
         className={`dl-dialog ${className ?? ""}`}

@@ -9,12 +9,19 @@ import {
 } from "react";
 import { fileIcon } from "../changes/fileIcons";
 import { Icon } from "../lib/icon";
+import { MenuRow } from "../lib/list";
+import { shortcut, usePlatform } from "../lib/platform";
+import { Popup } from "../lib/popup";
 import { useApp } from "../state/context";
 import { buildProjectRows, type ProjectTreeRow } from "./treeRows";
 
 const rowHeight = 24;
+const menuWidth = 220;
+const menuHeight = 60;
+type ContextMenu = { dir: string | null; x: number; y: number };
 
 export function ProjectTree({ width }: { width: number }) {
+  const platform = usePlatform();
   const repo = useApp((state) => state.repo);
   const dirs = useApp((state) => state.projectDirs);
   const expanded = useApp((state) => state.projectExpanded);
@@ -25,15 +32,26 @@ export function ProjectTree({ width }: { width: number }) {
   const collapseAllProjectDirs = useApp((state) => state.collapseAllProjectDirs);
   const selectProjectFile = useApp((state) => state.selectProjectFile);
   const refreshProjectTree = useApp((state) => state.refreshProjectTree);
+  const openFindInFiles = useApp((state) => state.openFindInFiles);
   const [filter, setFilter] = useState("");
   const [focused, setFocused] = useState<string | null>(null);
+  const [menu, setMenu] = useState<ContextMenu | null>(null);
   const parent = useRef<HTMLDivElement>(null);
   const repoPath = repo?.path ?? null;
+
+  const closeMenu = () => setMenu(null);
+  const openMenu = (dir: string | null, x: number, y: number) =>
+    setMenu({
+      dir,
+      x: Math.max(0, Math.min(x, window.innerWidth - menuWidth)),
+      y: Math.max(0, Math.min(y, window.innerHeight - menuHeight)),
+    });
 
   useEffect(() => {
     if (repoPath !== null) {
       setFilter("");
       setFocused(null);
+      setMenu(null);
     }
   }, [repoPath]);
 
@@ -67,6 +85,21 @@ export function ProjectTree({ width }: { width: number }) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+      event.preventDefault();
+      const current = activeIndex >= 0 ? rows[activeIndex] : null;
+      const rowRect =
+        activeIndex >= 0
+          ? document.getElementById(`project-row-${activeIndex}`)?.getBoundingClientRect()
+          : undefined;
+      const hostRect = event.currentTarget.getBoundingClientRect();
+      openMenu(
+        current?.entry.isDir ? current.entry.path : null,
+        (rowRect ?? hostRect).left + 24,
+        rowRect ? rowRect.bottom : hostRect.top + 8,
+      );
+      return;
+    }
     if (rows.length === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -149,7 +182,17 @@ export function ProjectTree({ width }: { width: number }) {
             <span>{error.message}</span>
           </div>
         ) : !rootLoaded ? null : rows.length === 0 ? (
-          <div className="dl-empty app-fill">
+          <div
+            className="dl-empty app-fill"
+            role="tree"
+            aria-label="Project files"
+            tabIndex={0}
+            onKeyDown={onKeyDown}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              openMenu(null, event.clientX, event.clientY);
+            }}
+          >
             {filter.trim().length > 0 ? (
               <>
                 <span className="dl-empty-title">No matching files</span>
@@ -170,6 +213,11 @@ export function ProjectTree({ width }: { width: number }) {
             aria-label="Project files"
             tabIndex={0}
             onKeyDown={onKeyDown}
+            onScroll={closeMenu}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              openMenu(null, event.clientX, event.clientY);
+            }}
           >
             <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
               {virtualizer.getVirtualItems().map((item) => {
@@ -182,6 +230,7 @@ export function ProjectTree({ width }: { width: number }) {
                 return (
                   <div
                     key={entry.path}
+                    id={`project-row-${item.index}`}
                     role="treeitem"
                     tabIndex={-1}
                     aria-selected={isSelected}
@@ -199,6 +248,11 @@ export function ProjectTree({ width }: { width: number }) {
                     }
                     title={entry.path}
                     onClick={() => activate(row)}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      openMenu(entry.isDir ? entry.path : null, event.clientX, event.clientY);
+                    }}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
@@ -221,6 +275,28 @@ export function ProjectTree({ width }: { width: number }) {
           </div>
         )}
       </div>
+      {menu && (
+        <Popup
+          label="Project actions"
+          role="menu"
+          className="app-context-menu"
+          style={{ top: menu.y, left: menu.x }}
+          onClose={closeMenu}
+        >
+          <MenuRow
+            label="Find in Files…"
+            onActivate={() => {
+              closeMenu();
+              openFindInFiles(menu.dir);
+            }}
+          >
+            <Icon name="general-search" />
+            <span className="dl-row-name app-row-wide">Find in Files…</span>
+            <span className="dl-row-path" />
+            <span className="dl-row-key">{shortcut(platform, "Mod+Shift+F")}</span>
+          </MenuRow>
+        </Popup>
+      )}
     </section>
   );
 }

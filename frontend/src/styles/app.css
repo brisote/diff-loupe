@@ -223,6 +223,10 @@ button {
   flex: 1;
 }
 
+.app-editor:focus {
+  outline: none;
+}
+
 .app-task .dl-progress.is-indeterminate > i {
   width: 30%;
   animation: app-progress 1.2s ease-in-out infinite;
@@ -1290,4 +1294,31 @@ button {
 
 .app-file-grid .cm-line.is-target-line {
   background: var(--selection-bg-muted);
+}
+
+.app-find-preview-code {
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+}
+
+.app-find-preview-code .app-file-grid {
+  width: 100%;
+  height: 100%;
+}
+
+.app-find-popup {
+  width: 220px;
+}
+
+.app-find-history-popup {
+  width: 320px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.app-find-mask-popup {
+  width: 160px;
+  max-height: 220px;
+  overflow-y: auto;
 }
