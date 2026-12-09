@@ -2,6 +2,21 @@
 
 Each release lists what changed for the person who uses Diffloupe, and every change to stored data with its migration.
 
+## 0.8.0
+
+Find in Files modal search across repository files in the Project view with live code preview and directory scoping.
+
+### Project
+
+- Open Find in Files with Shift+Command+F (Ctrl+Shift+F on Windows and Linux) from anywhere in Project view, with Command+F (Ctrl+F) from the Project tree or when no file is open, or by right-clicking any folder, file, or empty space in the Project tree.
+- Search across the whole repository or a chosen directory (recursively or direct children only) with Match Case, Whole Words, Regular Expression, multiline queries, glob file masks, and an option to include gitignored files.
+- Navigate matching lines with the keyboard while inspecting a resizable, syntax-highlighted preview pane, and press Enter or double-click a match or preview line to jump straight to that file and line.
+- Keep Command+F (Ctrl+F) inside the open file viewer for in-file search, including switching rendered Markdown to raw view.
+
+### Install
+
+- Nothing in your stored data changes.
+
 ## 0.7.1
 
 Fixes scrolling in the Project sidebar and switching to branches checked out in another git worktree.
